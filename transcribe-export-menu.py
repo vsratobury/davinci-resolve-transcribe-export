@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
 """
 DaVinci Resolve Transcription Export Script with Timestamps
 Экспортирует текстовые расшифровки с таймкодами для выбранных файлов Media Pool
@@ -21,11 +20,9 @@ LANGUAGE = "ru"  # Язык транскрипции
 SHOW_DIALOG = True  # Показывать диалог при завершении
 
 # --- Инициализация Resolve API ---
-try:
-    # Если resolve уже импортирован глобально (в некоторых средах)
-    resolve = resolve
-except NameError:
-    import DaVinciResolveScript as dvr
+resolve = globals().get('resolve')
+if resolve is None:
+    import DaVinciResolveScript as dvr  # type: ignore
     resolve = dvr.scriptapp("Resolve")
 
 project_manager = resolve.GetProjectManager()
@@ -84,7 +81,7 @@ def format_timecode(seconds):
     if seconds is None or seconds < 0:
         return "00:00:00;00"
     
-    frames = int(round((seconds % 1) * 25))
+    frames = round((seconds % 1) * 25)
     frames = max(0, min(24, frames))
     
     total_seconds = int(seconds)
@@ -94,24 +91,11 @@ def format_timecode(seconds):
     
     return f"{hours:02d}:{minutes:02d}:{secs:02d};{frames:02d}"
 
-def format_timecode_display(seconds):
-    """Форматирует таймкод для отображения (с дробными секундами)"""
-    if seconds is None:
-        return "--:--:--.---"
-    
-    total_seconds = float(seconds)
-    hours = int(total_seconds // 3600)
-    minutes = int((total_seconds % 3600) // 60)
-    secs = int(total_seconds % 60)
-    ms = int(round((total_seconds - int(total_seconds)) * 1000))
-    
-    return f"{hours:02d}:{minutes:02d}:{secs:02d}.{ms:03d}"
-
 # --- Экспорт транскрипций ---
 total_segments = 0
 
 for idx, clip in enumerate(selected_clips, 1):
-    print(f"\n[{idx}/{len(selected_clips)}] Обработка: {clip.GetName()}")
+    print(f"\n[{idx}/{len(selected_clips)}] Обработка: {clip.GetName() if clip else 'Unknown'}")
     
     transcription = clip.GetTranscription()
     
@@ -126,44 +110,35 @@ for idx, clip in enumerate(selected_clips, 1):
     
     total_segments += len(segments)
     
-    lines = []
-    clip_name = clip.GetName()
-    
-    for seg in segments:
-        start_time_raw = seg.get("startTC", 0)
-        end_time_raw = seg.get("endTC", 0)
-        text = seg.get("text", "")
-        speaker = seg.get("speaker", "Unknown")
-        
-        start_seconds = parse_timecode_to_seconds(start_time_raw)
-        end_seconds = parse_timecode_to_seconds(end_time_raw)
-        
-        start_tc = format_timecode(start_seconds)
-        end_tc = format_timecode(end_seconds)
-        
-        if speaker and speaker.strip():
-            lines.append(f"[{start_tc} - {end_tc}] [{speaker}]")
-            lines.append(text)
-        else:
-            lines.append(f"[{start_tc} - {end_tc}] {text}")
-    
-    output_filename = f"{clip_name.replace(' ', '_').replace('.','_')}_transcript.md"
+    clip_name = clip.GetName() if clip else "Unknown_Clip"
+    output_filename = f"{clip_name.replace(' ', '_').replace('.', '_')}_transcript.md"
     output_path = os.path.join(export_folder, output_filename)
     
     with open(output_path, "w", encoding="utf-8") as f:
         f.write(f"# 🎬 {clip_name}\n\n")
         f.write(f"**Exported:** {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n\n")
         
-        for line in lines:
-            if line.startswith('[') and ']' in line and '] [' in line:
-                f.write("---\n")
-                f.write(line + "\n\n")
+        for seg in segments:
+            start_time_raw = seg.get("startTC", 0)
+            end_time_raw = seg.get("endTC", 0)
+            text = seg.get("text", "").strip()
+            speaker = seg.get("speaker", "Unknown").strip()
+            
+            start_seconds = parse_timecode_to_seconds(start_time_raw)
+            end_seconds = parse_timecode_to_seconds(end_time_raw)
+            
+            start_tc = format_timecode(start_seconds)
+            end_tc = format_timecode(end_seconds)
+            
+            if speaker and speaker != "Unknown":
+                f.write(f"**[{start_tc} - {end_tc}] ({speaker})**\n\n")
             else:
-                # Это текст — пишем как обычный параграф
-                f.write(line + "\n")
+                f.write(f"*{start_tc} - {end_tc}*\n\n")
+            
+            f.write(f"{text}\n\n")
         
         f.write("\n---\n\n")
-        f.write(f"**Total segments:** {len(lines)}\n")
+        f.write(f"**Total segments:** {len(segments)}\n")
         f.write("**Format:** Markdown (text-focused, timestamps as headers)\n")
     
     print(f"  ✓ Экспортировано: {output_filename} (Markdown)\n")

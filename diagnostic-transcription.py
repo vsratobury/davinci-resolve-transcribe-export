@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
 """
 Диагностический скрипт для проверки структуры транскрипции в DaVinci Resolve 21.2+
 Запускать из консоли DaVinci Resolve (Edit > Console или Ctrl+Shift+C)
@@ -8,11 +7,9 @@
 import sys
 
 # --- Инициализация Resolve API ---
-try:
-    # Пытаемся получить глобальную переменную resolve (используется в некоторых средах)
-    resolve = resolve
-except NameError:
-    import DaVinciResolveScript as dvr
+resolve = globals().get('resolve')
+if resolve is None:
+    import DaVinciResolveScript as dvr  # type: ignore
     resolve = dvr.scriptapp("Resolve")
 
 project_manager = resolve.GetProjectManager()
