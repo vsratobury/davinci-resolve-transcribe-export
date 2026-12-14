@@ -9,6 +9,7 @@ import sys
 
 # --- Инициализация Resolve API ---
 try:
+    # Пытаемся получить глобальную переменную resolve (используется в некоторых средах)
     resolve = resolve
 except NameError:
     import DaVinciResolveScript as dvr
@@ -30,17 +31,17 @@ print()
 
 # --- Анализ структуры транскрипции ---
 for idx, clip in enumerate(selected_clips, 1):
-    print(f"=" * 70)
+    print("=" * 70)
     print(f"Клип #{idx}: {clip.GetName()}")
     print("=" * 70)
-    
+
     # Получаем транскрипцию
     transcription = clip.GetTranscription()
-    
+
     if not transcription:
-        print(f"⚠️  Транскрипция не найдена для этого клипа")
+        print("⚠️  Транскрипция не найдена для этого клипа")
         continue
-    
+
     print("\n📋 Ключи транскрипции:")
     for key in sorted(transcription.keys()):
         val = transcription[key]
@@ -50,14 +51,14 @@ for idx, clip in enumerate(selected_clips, 1):
             print(f"  • {key}: словарь с ключами {list(val.keys())}")
         else:
             print(f"  • {key}: {val}")
-    
+
     # Анализ сегментов
     segments = transcription.get("segments", [])
     if not segments:
         print("\n⚠️  Сегменты транскрипции пусты")
         continue
-    
-    print(f"\n📊 Первый сегмент (ключи):")
+
+    print("\n📊 Первый сегмент (ключи):")
     first_seg = segments[0]
     for key in sorted(first_seg.keys()):
         val = first_seg[key]
@@ -67,7 +68,7 @@ for idx, clip in enumerate(selected_clips, 1):
             # Отображаем значения с ограничением длины
             display_val = str(val)[:100] + "..." if len(str(val)) > 100 else str(val)
             print(f"  • {key}: {display_val}")
-    
+
     print("\n📊 Пример данных из сегмента:")
     for key in sorted(first_seg.keys()):
         val = first_seg[key]

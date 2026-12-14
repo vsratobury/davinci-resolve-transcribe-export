@@ -14,10 +14,6 @@ import sys
 from datetime import datetime
 
 # --- Настройки ---
-import os
-import sys
-from datetime import datetime
-
 # Динамическое определение пути к папке документов пользователя
 USER_DOCS = os.path.join(os.path.expanduser("~"), "Documents")
 OUTPUT_FOLDER = os.path.join(USER_DOCS, "DaVinci_Transcripts")
@@ -26,6 +22,7 @@ SHOW_DIALOG = True  # Показывать диалог при завершен�
 
 # --- Инициализация Resolve API ---
 try:
+    # Если resolve уже импортирован глобально (в некоторых средах)
     resolve = resolve
 except NameError:
     import DaVinciResolveScript as dvr
@@ -83,7 +80,7 @@ def parse_timecode_to_seconds(timecode_str):
     return 0.0
 
 def format_timecode(seconds):
-    """Преобразует секунды в формат таймкода HH:MM:SS;FF (как в UI Resolve)."""
+    """Преобращает секунды в формат таймкода HH:MM:SS;FF (как в UI Resolve)."""
     if seconds is None or seconds < 0:
         return "00:00:00;00"
     
@@ -119,12 +116,12 @@ for idx, clip in enumerate(selected_clips, 1):
     transcription = clip.GetTranscription()
     
     if not transcription:
-        print(f"  ⚠️  Транскрипция не найдена")
+        print("  ⚠️  Транскрипция не найдена")
         continue
     
     segments = transcription.get("segments", [])
     if not segments:
-        print(f"  ⚠️  Сегменты транскрипции пусты")
+        print("  ⚠️  Сегменты транскрипции пусты")
         continue
     
     total_segments += len(segments)
@@ -159,7 +156,7 @@ for idx, clip in enumerate(selected_clips, 1):
         
         for line in lines:
             if line.startswith('[') and ']' in line and '] [' in line:
-                f.write(f"---\n")
+                f.write("---\n")
                 f.write(line + "\n\n")
             else:
                 # Это текст — пишем как обычный параграф
@@ -167,7 +164,7 @@ for idx, clip in enumerate(selected_clips, 1):
         
         f.write("\n---\n\n")
         f.write(f"**Total segments:** {len(lines)}\n")
-        f.write(f"**Format:** Markdown (text-focused, timestamps as headers)\n")
+        f.write("**Format:** Markdown (text-focused, timestamps as headers)\n")
     
     print(f"  ✓ Экспортировано: {output_filename} (Markdown)\n")
 
